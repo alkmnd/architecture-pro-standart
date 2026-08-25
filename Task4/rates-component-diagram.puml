@@ -1,0 +1,38 @@
+@startuml
+!include <C4/C4_Component>
+
+title C4 — Компоненты: Сервис ставок (MVP)
+
+Person(bo, "Менеджер бэк-офиса", "")
+
+System_Ext(console, "Консоль бэк-офиса", ".NET 8 + React")
+System_Ext(cc_sys, "Система кол-центра банка", "Java Spring Boot (NEW — потребитель Query API)")
+System_Ext(site_ib, "Сайт / Интернет-банк", "существующие потребители Query API")
+System_Ext(partner, "Партнёрский кол-центр", "внешний (NEW — приём файла по SFTP)")
+System_Ext(sftp, "SFTP-сервер", "инфраструктура банка")
+
+System_Boundary(s, "Сервис ставок (.NET 8 + MS SQL)") {
+  Component(admin, "Admin API", ".NET 8 / REST", "CRUD ставок для Консоли")
+  Component(query, "Query API + кеш", ".NET 8 / REST + cache", "актуальные ставки для сайта, ИБ, кол-центра")
+  Component(pers, "Движок персонализации", ".NET 8", "расчёт персонализированных ставок")
+  ComponentDb(db, "Хранилище ставок", "MS SQL", "продукты, ставки, правила персонализации")
+  Component(exportc, "Экспорт файла ставок", ".NET 8 / job (NEW)", "формирует XLS/CSV актуальных ставок")
+  Component(sftpcl, "SFTP-клиент", ".NET 8 (NEW)", "загрузка файла на SFTP партнёра; повторы")
+}
+
+Rel(bo, console, "ведение ставок")
+Rel(console, admin, "CRUD ставок")
+Rel(admin, db, "write")
+
+Rel(site_ib, query, "актуальные ставки (существующее)")
+Rel(cc_sys, query, "актуальные ставки (NEW)")
+Rel(query, db, "read (через кеш)")
+Rel(query, pers, "персонализация")
+Rel(pers, db, "read правил")
+
+Rel(exportc, db, "read текущих ставок")
+Rel(exportc, sftpcl, "файл ставок")
+Rel(sftpcl, sftp, "SFTP upload (NEW)")
+Rel(sftp, partner, "файл ставок (NEW)")
+
+@enduml

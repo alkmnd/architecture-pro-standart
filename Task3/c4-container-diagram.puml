@@ -1,0 +1,58 @@
+@startuml
+!include <C4/C4_Container>
+
+title C4 — Диаграмма контейнеров: Открытие депозитов (MVP)
+
+Person(client, "Клиент", "")
+Person(bo, "Менеджер бэк-офиса (депозиты)", "")
+Person(bo_cred, "Менеджер бэк-офиса (кредиты)", "")
+Person(cc, "Менеджер кол-центра", "")
+Person(branch, "Сотрудник отделения", "")
+
+System_Ext(sms, "СМС-шлюз телеком-оператора", "")
+System_Ext(site, "Сайт", "PHP + React.js; маркетинг, приём заявок")
+System_Ext(ccsys, "Система кол-центра", "Java Spring Boot + React + PostgreSQL; платформа подрядчика")
+
+System_Boundary(ib, "Интернет-банк (ASP.NET MVC 4.5 / .NET 4.5, ядро подрядчика)") {
+  Container(ib_web, "Веб-приложение интернет-банка", "ASP.NET MVC 4.5", "")
+  Container(ib_dep, "Модуль депозитов (новый)", "ASP.NET MVC area; REST-клиент", "страница депозитов; обращается к шлюзу/ставкам/СМС")
+  ContainerDb(ib_db, "БД интернет-банка", "MS SQL", "")
+}
+
+System_Boundary(abs, "АБС (Delphi + Oracle, логика в PL-SQL)") {
+  Container(abs_ui, "Десктоп-клиент АБС", "Delphi", "")
+  ContainerDb(abs_db, "БД АБС", "Oracle + PL-SQL", "учёт счетов, бухгалтерия")
+}
+
+System_Boundary(deposit, "Система «Открытие депозитов» (MVP) — новые сервисы") {
+  Container(dg, "Депозитный шлюз", ".NET 8 + MS SQL", "хранилище заявок")
+  Container(rates, "Сервис ставок", ".NET 8 + MS SQL", "замена XLS, кеш, персонализация")
+  Container(smssvc, "Сервис СМС", ".NET 8", "обёртка над СМС-шлюзом: коды + уведомления")
+  Container(bo_console, "Консоль бэк-офиса", ".NET 8 + React", "работа с заявками, ведение ставок")
+}
+
+Rel(client, site, "заявка с сайта (F1, F2)")
+Rel(client, ib_dep, "просмотр ставок, подача заявки (F5, F6)")
+Rel(site, rates, "актуальные ставки (F1)")
+Rel(site, ccsys, "заявка: телефон + ФИО (F2)")
+Rel(cc, ccsys, "работа с заявкой (F3)")
+
+Rel(ib_dep, rates, "актуальные + персонализированные ставки (F5)")
+Rel(ib_dep, smssvc, "запрос/проверка СМС-кода (F7)")
+Rel(ib_dep, dg, "подача заявки (F6)")
+
+Rel(bo, bo_console, "обработка заявок (F8)")
+Rel(bo_cred, bo_console, "ведение ставок (F9)")
+Rel(bo_console, dg, "чтение/согласование заявок, статусы заявок (F8)")
+Rel(bo_console, rates, "ведение ставок (F9)")
+
+Rel(bo, abs_ui, "подтверждение условий, открытие депозита (F8)")
+Rel(branch, abs_ui, "идентификация, открытие (F4)")
+
+Rel(dg, smssvc, "уведомления: ставка подтверждена, депозит открыт (F10)")
+Rel(smssvc, sms, "отправка СМС (C15)")
+
+Rel(ib_web, ib_db, "сессии/данные")
+Rel(abs_ui, abs_db, "вызов PL-SQL")
+
+@enduml
