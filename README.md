@@ -1,2 +1,4 @@
 # architecture-pro-standart
-Yandex Practicum course
+Yandex Practicum Software Engineering course
+
+Homework 3

@@ -1,0 +1,47 @@
+@startuml
+!include <C4/C4_Component>
+
+title C4 — Компоненты: Кредитный шлюз (целевое, год)
+
+Person(client, "Клиент", "")
+Person(branch, "Сотрудник отделения", "")
+Person(bo, "Менеджер бэк-офиса кредитов", "")
+
+System_Ext(site, "Сайт", "PHP + React.js")
+System_Ext(ib, "Интернет-банк", "модуль кредитов, ASP.NET MVC")
+System_Ext(score, "Система скоринга", "Python/Flask; источники АБС + БКИ")
+System_Ext(conv, "Кредитный конвейер", "Camunda + Oracle, Java")
+System_Ext(bki, "БКИ", "внешний REST API (через скоринг)")
+System_Ext(abs_console, "АБС / Консоль бэк-офиса кредитов", "продолжение заявки по сквозному ID")
+System_Ext(sms, "Сервис СМС", "MVP — коды + уведомления")
+
+System_Boundary(s, "Кредитный шлюз (.NET 8 + MS SQL)") {
+  Component(intake, "Application Intake API", ".NET 8 / REST", "приём заявок от сайта и интернет-банка")
+  ComponentDb(appstore, "Хранилище заявок", "MS SQL", "сквозной ID (C5)")
+  ComponentDb(offers, "Хранилище предодобренных офферов", "MS SQL", "предодобренные суммы вне скоринга (C4)")
+  Component(scorecl, "Скоринг-клиент", ".NET 8", "полный (сайт) и упрощённый delta (ИБ)")
+  Component(convcl, "Конвейер-клиент", ".NET 8", "real-time push в конвейер (новый канал)")
+  Component(smscl, "СМС-клиент", ".NET 8", "коды подтверждения + уведомления о статусе")
+  Component(offerjob, "Offer batch job", ".NET 8 / job", "наполнение офферов off-hours (P6)")
+}
+
+Rel(client, site, "заявка")
+Rel(client, ib, "просмотр / подача")
+Rel(site, intake, "заявка + паспорт")
+Rel(ib, intake, "заявка по офферу")
+Rel(ib, offers, "чтение предодобренного оффера")
+Rel(intake, appstore, "save (сквозной ID)")
+Rel(intake, scorecl, "скоринг")
+Rel(scorecl, score, "полный / delta")
+Rel(score, bki, "данные")
+Rel(offerjob, score, "batch off-hours")
+Rel(offerjob, offers, "наполнение")
+Rel(intake, convcl, "отправка")
+Rel(convcl, conv, "real-time (NEW, без ночной выгрузки)")
+Rel(intake, smscl, "код / статус")
+Rel(smscl, sms, "коды + уведомления")
+Rel(branch, abs_console, "продолжение заявки (сквозной ID)")
+Rel(abs_console, appstore, "поиск заявки по ID")
+Rel(bo, conv, "обработка (тот же день)")
+
+@enduml

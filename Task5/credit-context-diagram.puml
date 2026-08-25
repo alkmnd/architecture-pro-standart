@@ -1,0 +1,31 @@
+@startuml
+!include <C4/C4_Context>
+
+title C4 — Контекст: Онлайн-подача кредитных заявок (целевое, год)
+
+Person(client, "Клиент", "новый / действующий")
+Person(branch, "Сотрудник отделения", "")
+Person(bo, "Менеджер бэк-офиса кредитов", "")
+
+System(cr, "Кредитный шлюз", "онлайн-кредитование, новый (целевое решение)")
+System_Ext(site, "Сайт", "PHP + React.js")
+System_Ext(ib, "Интернет-банк", "ASP.NET MVC 4.5")
+System_Ext(score, "Система скоринга", "Python/Flask; источники АБС + БКИ")
+System_Ext(conv, "Кредитный конвейер", "Camunda + Oracle, Java")
+System_Ext(bki, "Бюро кредитных историй (БКИ)", "внешний REST API")
+System_Ext(abs, "АБС", "Delphi + Oracle")
+System_Ext(sms, "Сервис СМС", "MVP")
+
+Rel(client, site, "заявка на кредит (+ паспорт -> решение)")
+Rel(client, ib, "просмотр офферов, подача заявки")
+Rel(site, cr, "заявка (phone + ФИО + паспорт)")
+Rel(ib, cr, "заявка по предодобренному офферу + СМС-код")
+Rel(cr, score, "скоринг: полный (сайт) и упрощённый (ИБ)")
+Rel(score, bki, "данные БКИ")
+Rel(cr, conv, "заявка в реальном времени (новый канал)")
+Rel(cr, sms, "коды и уведомления о статусе")
+Rel(branch, abs, "продолжение / создание заявки")
+Rel(abs, cr, "поиск заявки по сквозному ID")
+Rel(bo, conv, "обработка заявок (в тот же день)")
+
+@enduml
